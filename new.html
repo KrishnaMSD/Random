@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>D3 Interactive Scatter Plot & Density Curve</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    svg {
+      background: white;
+      margin: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+    }
+
+    .tooltip {
+      position: absolute;
+      padding: 8px 12px;
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      border-radius: 6px;
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .axis-label {
+      font-size: 13px;
+      fill: #333;
+    }
+  </style>
+</head>
+<body>
+  <h2>Population vs Per-Capita Income (Click to See Income Distribution)</h2>
+  <svg id="scatter" width="700" height="500"></svg>
+  <svg id="density" width="700" height="400"></svg>
+
+  <script>
+    // --- Generate synthetic real-world-like data for 50+ countries ---
+    const countries = [
+      {name: "United States", pop: 331, income: 76000},
+      {name: "China", pop: 1410, income: 13000},
+      {name: "India", pop: 1380, income: 2500},
+      {name: "Japan", pop: 125, income: 42000},
+      {name: "Germany", pop: 83, income: 52000},
+      {name: "United Kingdom", pop: 68, income: 49000},
+      {name: "France", pop: 65, income: 46000},
+      {name: "Brazil", pop: 214, income: 9000},
+      {name: "Russia", pop: 144, income: 14000},
+      {name: "Canada", pop: 39, income: 53000},
+      {name: "South Korea", pop: 52, income: 33000},
+      {name: "Australia", pop: 26, income: 63000},
+      {name: "Italy", pop: 59, income: 39000},
+      {name: "Spain", pop: 47, income: 34000},
+      {name: "Mexico", pop: 128, income: 10000},
+      {name: "Indonesia", pop: 276, income: 4800},
+      {name: "Turkey", pop: 85, income: 13000},
+      {name: "Saudi Arabia", pop: 36, income: 27000},
+      {name: "South Africa", pop: 60, income: 6700},
+      {name: "Argentina", pop: 46, income: 10000},
+      {name: "Thailand", pop: 71, income: 7800},
+      {name: "Nigeria", pop: 216, income: 2400},
+      {name: "Vietnam", pop: 100, income: 4100},
+      {name: "Egypt", pop: 110, income: 3500},
+      {name: "Bangladesh", pop: 170, income: 2800},
+      {name: "Pakistan", pop: 240, income: 1600},
+      {name: "Iran", pop: 86, income: 6000},
+      {name: "Poland", pop: 38, income: 19000},
+      {name: "Netherlands", pop: 18, income: 57000},
+      {name: "Chile", pop: 19, income: 16000},
+      {name: "Malaysia", pop: 33, income: 12000},
+      {name: "Singapore", pop: 6, income: 85000},
+      {name: "Norway", pop: 5.5, income: 80000},
+      {name: "Sweden", pop: 10, income: 60000},
+      {name: "Switzerland", pop: 9, income: 90000},
+      {name: "Denmark", pop: 6, income: 68000},
+      {name: "Israel", pop: 10, income: 55000},
+      {name: "Portugal", pop: 10, income: 24000},
+      {name: "Greece", pop: 10, income: 22000},
+      {name: "Czechia", pop: 11, income: 29000},
+      {name: "Philippines", pop: 115, income: 3900},
+      {name: "Colombia", pop: 52, income: 6100},
+      {name: "Ukraine", pop: 36, income: 5000},
+      {name: "Ethiopia", pop: 120, income: 1200},
+      {name: "Kenya", pop: 55, income: 2100},
+      {name: "Morocco", pop: 37, income: 4000},
+      {name: "Peru", pop: 34, income: 7000},
+      {name: "Chile", pop: 19, income: 16000},
+      {name: "Finland", pop: 5.6, income: 54000},
+      {name: "Ireland", pop: 5, income: 88000},
+      {name: "Austria", pop: 9, income: 59000},
+    ];
+
+    // --- Generate income distributions proportional to population ---
+    function generateIncomeSamples(mean, pop) {
+      const n = Math.max(100, Math.floor(pop * 2)); // samples proportional to population
+      const std = mean * 0.4; // variability
+      return Array.from({length: n}, () => Math.max(500, d3.randomNormal(mean, std)()));
+    }
+
+    countries.forEach(d => {
+      d.samples = generateIncomeSamples(d.income, d.pop);
+    });
+
+    // --- Scatter Plot ---
+    const margin = {top: 30, right: 30, bottom: 50, left: 70},
+          width = 700 - margin.left - margin.right,
+          height = 500 - margin.top - margin.bottom;
+
+    const svg = d3.select("#scatter")
+      .append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    const x = d3.scaleLinear()
+      .domain([0, d3.max(countries, d => d.pop) * 1.05])
+      .range([0, width]);
+
+    const y = d3.scaleLinear()
+      .domain([0, d3.max(countries, d => d.income) * 1.1])
+      .range([height, 0]);
+
+    svg.append("g").attr("transform", `translate(0,${height})`).call(d3.axisBottom(x));
+    svg.append("g").call(d3.axisLeft(y));
+
+    svg.append("text").attr("x", width/2).attr("y", height + 40)
+      .attr("text-anchor", "middle").attr("class", "axis-label").text("Population (millions)");
+
+    svg.append("text").attr("x", -height/2).attr("y", -50)
+      .attr("transform", "rotate(-90)").attr("text-anchor", "middle")
+      .attr("class", "axis-label").text("Per-Capita Income (USD)");
+
+    const color = d3.scaleSequential(d3.interpolateTurbo)
+      .domain([0, d3.max(countries, d => d.income)]);
+
+    const tooltip = d3.select("body").append("div").attr("class", "tooltip").style("opacity", 0);
+
+    svg.selectAll("circle")
+      .data(countries)
+      .enter().append("circle")
+      .attr("cx", d => x(d.pop))
+      .attr("cy", d => y(d.income))
+      .attr("r", 6)
+      .attr("fill", d => color(d.income))
+      .attr("opacity", 0.8)
+      .on("mouseover", (event, d) => {
+        tooltip.transition().duration(200).style("opacity", 1);
+        tooltip.html(`<b>${d.name}</b><br>Population: ${d.pop}M<br>Income: $${d.income}`)
+          .style("left", (event.pageX + 10) + "px")
+          .style("top", (event.pageY - 28) + "px");
+      })
+      .on("mouseout", () => tooltip.transition().duration(500).style("opacity", 0))
+      .on("click", (event, d) => drawDensity(d));
+
+    // --- Density Plot ---
+    const svg2 = d3.select("#density")
+      .append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    function kernelDensityEstimator(kernel, X, samples) {
+      return X.map(x => [x, d3.mean(samples, v => kernel(x - v))]);
+    }
+
+    function kernelEpanechnikov(k) {
+      return v => Math.abs(v /= k) <= 1 ? 0.75 * (1 - v * v) / k : 0;
+    }
+
+    function drawDensity(country) {
+      svg2.selectAll("*").remove();
+
+      const samples = country.samples;
+      const xVals = d3.scaleLinear()
+        .domain([0, d3.max(samples) * 1.2])
+        .range([0, width]);
+
+      const kde = kernelDensityEstimator(kernelEpanechnikov(2000),
+        xVals.ticks(80), samples);
+
+      const yVals = d3.scaleLinear()
+        .domain([0, d3.max(kde, d => d[1])])
+        .range([height, 0]);
+
+      svg2.append("path")
+        .datum(kde)
+        .attr("fill", color(country.income))
+        .attr("opacity", 0.6)
+        .attr("stroke", "black")
+        .attr("stroke-width", 1.5)
+        .attr("d", d3.area()
+          .x(d => xVals(d[0]))
+          .y0(height)
+          .y1(d => yVals(d[1])));
+
+      svg2.append("g").attr("transform", `translate(0,${height})`).call(d3.axisBottom(xVals));
+      svg2.append("g").call(d3.axisLeft(yVals));
+      svg2.append("text").attr("x", width/2).attr("y", height + 40)
+        .attr("text-anchor", "middle").attr("class", "axis-label").text("Income (USD)");
+      svg2.append("text").attr("x", -height/2).attr("y", -50)
+        .attr("transform", "rotate(-90)").attr("text-anchor", "middle")
+        .attr("class", "axis-label").text("Density");
+
+      svg2.append("text")
+        .attr("x", width/2)
+        .attr("y", -10)
+        .attr("text-anchor", "middle")
+        .style("font-size", "14px")
+        .text(`Income Distribution: ${country.name}`);
+    }
+  </script>
+</body>
+</html>
