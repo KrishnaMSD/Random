@@ -1,402 +1,396 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <title>Population vs Per-Capita Income — Scatter + Density (D3 v7)</title>
-  <script src="https://d3js.org/d3.v7.min.js"></script>
-  <style>
-    :root {
-      --bg: #0f172a;           /* slate-900 */
-      --panel: #0b1220;        /* deep slate */
-      --card: #0b1220;
-      --ink: #e5e7eb;          /* gray-200 */
-      --muted: #9ca3af;        /* gray-400 */
-      --accent: #60a5fa;       /* blue-400 */
-      --accent2: #34d399;      /* emerald-400 */
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
-      color: var(--ink);
-      background: radial-gradient(1000px 600px at 15% 20%, #0b1220, #0f172a 60%, #0f172a 100%);
-    }
-    header {
-      padding: 18px 24px;
-      border-bottom: 1px solid #1f2937;
-      display: flex;
-      align-items: baseline;
-      gap: 14px;
-    }
-    header h1 {
-      font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .3px;
-    }
-    header p { margin: 0; color: var(--muted); font-size: 13px; }
-    .wrap {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 18px;
-      padding: 18px;
-      min-height: calc(100vh - 64px);
-    }
-    .panel {
-      background: rgba(12,16,28,0.7);
-      border: 1px solid #1f2937;
-      border-radius: 14px;
-      padding: 12px;
-      position: relative;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.04);
-    }
-    .panel h2 {
-      margin: 6px 10px 2px;
-      font-size: 14px;
-      color: var(--muted);
-      font-weight: 600;
-      letter-spacing: .2px;
-    }
-    .subtitle {
-      margin: 0 10px 10px; color: #a1a1aa; font-size: 12px;
-    }
-    svg {
-      width: 100%; height: 560px; display: block;
-      border-radius: 10px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
-    }
-    .tooltip {
-      position: fixed;
-      pointer-events: none;
-      background: #111827ee;
-      color: #fff;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #1f2937;
-      font-size: 12px;
-      line-height: 1.25;
-      transform: translate(-50%, -120%);
-      backdrop-filter: blur(4px);
-      box-shadow: 0 10px 24px rgba(0,0,0,0.35);
-    }
-    .legend {
-      position: absolute;
-      right: 14px; top: 10px;
-      color: var(--muted);
-      font-size: 12px;
-      background: rgba(12,16,28,0.6);
-      border: 1px solid #1f2937;
-      border-radius: 10px;
-      padding: 6px 8px;
-    }
-    .btn-reset {
-      position: absolute; right: 14px; bottom: 12px;
-      font-size: 12px; color: #111827; background: var(--accent2);
-      border: none; padding: 8px 10px; border-radius: 10px;
-      cursor: pointer; font-weight: 600;
-    }
-    .btn-reset:hover { filter: brightness(1.05); }
-    .footer-note {
-      color: var(--muted); font-size: 12px; margin: 8px 10px 0;
-    }
-    a { color: #93c5fd; text-decoration: none; }
-  </style>
+<meta charset="utf-8" />
+<title>Population vs Per-Capita Income — Scatter + Density (D3 v7)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+  :root{
+    --bg:#0f172a;--panel:#0b1220;--ink:#e5e7eb;--muted:#9ca3af;
+    --accent:#60a5fa;--accent2:#34d399;--warn:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 800px at 10% 10%,#0b1220,#0f172a 60%);color:var(--ink);font:13.5px/1.45 system-ui,Segoe UI,Roboto,Inter,Arial}
+  header{padding:16px 18px;border-bottom:1px solid #1f2937;display:flex;gap:14px;align-items:baseline}
+  header h1{margin:0;font-size:18px;font-weight:700}
+  header p{margin:0;color:var(--muted)}
+  .wrap{display:grid;grid-template-columns:1.25fr .95fr;gap:16px;padding:16px}
+  .panel{background:rgba(12,16,28,.7);border:1px solid #1f2937;border-radius:14px;padding:12px;position:relative;box-shadow:0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04)}
+  .title{margin:4px 8px 4px;color:#cbd5e1;font-weight:600}
+  .sub{margin:-2px 8px 10px;color:var(--muted)}
+  svg{width:100%;height:560px;display:block;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0))}
+  #density{height:520px}
+  .tooltip{position:fixed;pointer-events:none;background:#111827ee;color:#fff;padding:8px 10px;border-radius:8px;border:1px solid #1f2937;font-size:12px;transform:translate(-50%,-120%);backdrop-filter:blur(4px);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 8px 10px}
+  .controls label{display:flex;gap:6px;align-items:center;color:#d1d5db}
+  .pill{border:1px solid #1f2937;background:#0b1220;padding:6px 10px;border-radius:999px}
+  .btn{cursor:pointer;border:none;border-radius:10px;font-weight:600;padding:8px 10px}
+  .btn.reset{background:var(--accent2);color:#0b1220}
+  .btn.clear{background:#ef4444;color:#0b1220}
+  .legend{position:absolute;right:12px;top:10px;color:var(--muted);font-size:12px;background:rgba(12,16,28,.6);border:1px solid #1f2937;border-radius:10px;padding:6px 8px}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid #334155;border-radius:999px;background:#0b1220;margin-left:6px}
+  .curveLabel{font-size:11px;fill:#e5e7eb}
+  .axis text{fill:#cbd5e1}
+  .axis path,.axis line{stroke:#334155}
+</style>
 </head>
 <body>
-  <header>
-    <h1>Interactive Scatter → Density (by Country)</h1>
-    <p>Hover for details. Click a point to view its income distribution.</p>
-  </header>
+<header>
+  <h1>Interactive Scatter → Density (compare with Shift-Click)</h1>
+  <p>Hover for details • Click to show KDE • Shift+Click to add overlays • Zoom/Pan • Log/Linear toggles • Histogram overlay</p>
+</header>
 
-  <div class="wrap">
-    <!-- Scatter -->
-    <div class="panel" id="scatter-panel">
-      <h2>Population vs Per-Capita Income</h2>
-      <p class="subtitle">Each circle is a country. X: population (millions). Y: income (USD per person).</p>
-      <div class="legend">• Size ~ sample count (∝ population) • Color ~ income</div>
-      <svg id="scatter"></svg>
-      <button class="btn-reset" id="reset">Reset view</button>
+<div class="wrap">
+  <!-- Scatter panel -->
+  <section class="panel">
+    <div class="title">Population vs Per-Capita Income</div>
+    <div class="sub">Circle size ∝ sample count (∝ population). Color by income. Zoom and pan with mouse/touch.</div>
+    <div class="controls">
+      <label class="pill"><input type="checkbox" id="xlog"> X log-scale</label>
+      <label class="pill"><input type="checkbox" id="ylog"> Y log-scale</label>
+      <button class="btn reset" id="resetView">Reset view</button>
     </div>
+    <div class="legend">Tip: <b>Shift+Click</b> a country to <i>add</i> its density curve for comparison.</div>
+    <svg id="scatter"></svg>
+  </section>
 
-    <!-- Density -->
-    <div class="panel" id="density-panel">
-      <h2 id="density-title">Income Distribution</h2>
-      <p class="subtitle" id="density-sub">Click a country on the left to generate its KDE curve.</p>
-      <svg id="density"></svg>
-      <p class="footer-note">
-        Notes: Distributions are synthetic (log-normal) and sample size scales with population (min 100).
-      </p>
+  <!-- Density panel -->
+  <section class="panel">
+    <div class="title" id="densityTitle">Income Distribution (KDE)</div>
+    <div class="sub" id="densitySub">Click a country on the scatter to render its income KDE. Use controls to tune the view.</div>
+    <div class="controls">
+      <label class="pill">Bandwidth
+        <input type="range" min="200" max="8000" step="50" id="bw" value="0">
+        <span id="bwLabel" class="badge">auto</span>
+      </label>
+      <label class="pill"><input type="checkbox" id="showHist"> Show histogram</label>
+      <button class="btn clear" id="clearCurves">Clear curves</button>
     </div>
-  </div>
+    <svg id="density"></svg>
+  </section>
+</div>
 
-  <div class="tooltip" id="tooltip" style="opacity:0"></div>
+<div class="tooltip" id="tt" style="opacity:0"></div>
 
-  <script>
-    // -----------------------------
-    // Data: ~70 countries (approximate, plausible values)
-    // population in millions; income in USD per capita
-    // -----------------------------
-    const countries = [
-      {c:"United States", pop:333, inc:75000}, {c:"China", pop:1410, inc:13000},
-      {c:"India", pop:1400, inc:2600}, {c:"Indonesia", pop:278, inc:5000},
-      {c:"Pakistan", pop:240, inc:1600}, {c:"Nigeria", pop:225, inc:2400},
-      {c:"Brazil", pop:215, inc:9000}, {c:"Bangladesh", pop:170, inc:2800},
-      {c:"Russia", pop:144, inc:14000}, {c:"Mexico", pop:128, inc:10000},
-      {c:"Japan", pop:125, inc:42000}, {c:"Ethiopia", pop:120, inc:1200},
-      {c:"Philippines", pop:115, inc:3900}, {c:"Egypt", pop:110, inc:3500},
-      {c:"Vietnam", pop:100, inc:4100}, {c:"DR Congo", pop:100, inc:600},
-      {c:"Turkey", pop:85, inc:13000}, {c:"Iran", pop:86, inc:6000},
-      {c:"Germany", pop:84, inc:52000}, {c:"Thailand", pop:71, inc:7800},
-      {c:"United Kingdom", pop:67, inc:51000}, {c:"France", pop:65, inc:46000},
-      {c:"Italy", pop:59, inc:39000}, {c:"Tanzania", pop:65, inc:1300},
-      {c:"South Africa", pop:60, inc:6700}, {c:"Myanmar", pop:55, inc:1300},
-      {c:"Kenya", pop:55, inc:2100}, {c:"South Korea", pop:51, inc:33000},
-      {c:"Colombia", pop:52, inc:6100}, {c:"Spain", pop:48, inc:34000},
-      {c:"Argentina", pop:46, inc:10000}, {c:"Algeria", pop:45, inc:4000},
-      {c:"Sudan", pop:45, inc:800}, {c:"Ukraine", pop:36, inc:5000},
-      {c:"Uganda", pop:49, inc:1200}, {c:"Iraq", pop:44, inc:5000},
-      {c:"Poland", pop:38, inc:19000}, {c:"Canada", pop:40, inc:53000},
-      {c:"Morocco", pop:37, inc:4000}, {c:"Saudi Arabia", pop:36, inc:27000},
-      {c:"Uzbekistan", pop:36, inc:2200}, {c:"Peru", pop:34, inc:7000},
-      {c:"Malaysia", pop:34, inc:12000}, {c:"Angola", pop:35, inc:3200},
-      {c:"Ghana", pop:34, inc:2500}, {c:"Yemen", pop:33, inc:800},
-      {c:"Nepal", pop:30, inc:1400}, {c:"Mozambique", pop:33, inc:500},
-      {c:"Australia", pop:26, inc:63000}, {c:"Madagascar", pop:30, inc:500},
-      {c:"North Korea", pop:26, inc:700}, {c:"Cameroon", pop:28, inc:1600},
-      {c:"Cote d'Ivoire", pop:28, inc:2600}, {c:"Niger", pop:27, inc:600},
-      {c:"Sri Lanka", pop:22, inc:4300}, {c:"Romania", pop:19, inc:16000},
-      {c:"Netherlands", pop:18, inc:57000}, {c:"Chile", pop:19, inc:16000},
-      {c:"Kazakhstan", pop:19, inc:11000}, {c:"Guatemala", pop:18, inc:5000},
-      {c:"Ecuador", pop:18, inc:6200}, {c:"Syria", pop:22, inc:1000},
-      {c:"Sweden", pop:10, inc:60000}, {c:"Switzerland", pop:9, inc:90000},
-      {c:"Norway", pop:5.5, inc:80000}, {c:"Denmark", pop:6, inc:68000},
-      {c:"Finland", pop:5.6, inc:54000}, {c:"Portugal", pop:10, inc:24000},
-      {c:"Greece", pop:10, inc:22000}, {c:"Czechia", pop:10.7, inc:29000},
-      {c:"Israel", pop:9.7, inc:55000}, {c:"United Arab Emirates", pop:10, inc:48000},
-      {c:"Qatar", pop:3, inc:84000}, {c:"Singapore", pop:5.8, inc:85000},
-      {c:"New Zealand", pop:5.1, inc:50000}
-    ];
+<script>
+/* -------------------------
+   Country data (70+ entries)
+   pop: millions; inc: USD per-capita (approximate / plausible)
+------------------------- */
+const countries = [
+  {c:"United States",pop:333,inc:75000},{c:"China",pop:1410,inc:13000},
+  {c:"India",pop:1400,inc:2600},{c:"Indonesia",pop:278,inc:5000},
+  {c:"Pakistan",pop:240,inc:1600},{c:"Nigeria",pop:225,inc:2400},
+  {c:"Brazil",pop:215,inc:9000},{c:"Bangladesh",pop:170,inc:2800},
+  {c:"Russia",pop:144,inc:14000},{c:"Mexico",pop:128,inc:10000},
+  {c:"Japan",pop:125,inc:42000},{c:"Ethiopia",pop:120,inc:1200},
+  {c:"Philippines",pop:115,inc:3900},{c:"Egypt",pop:110,inc:3500},
+  {c:"Vietnam",pop:100,inc:4100},{c:"DR Congo",pop:100,inc:600},
+  {c:"Turkey",pop:85,inc:13000},{c:"Iran",pop:86,inc:6000},
+  {c:"Germany",pop:84,inc:52000},{c:"Thailand",pop:71,inc:7800},
+  {c:"United Kingdom",pop:67,inc:51000},{c:"France",pop:65,inc:46000},
+  {c:"Italy",pop:59,inc:39000},{c:"Tanzania",pop:65,inc:1300},
+  {c:"South Africa",pop:60,inc:6700},{c:"Myanmar",pop:55,inc:1300},
+  {c:"Kenya",pop:55,inc:2100},{c:"South Korea",pop:51,inc:33000},
+  {c:"Colombia",pop:52,inc:6100},{c:"Spain",pop:48,inc:34000},
+  {c:"Argentina",pop:46,inc:10000},{c:"Algeria",pop:45,inc:4000},
+  {c:"Sudan",pop:45,inc:800},{c:"Ukraine",pop:36,inc:5000},
+  {c:"Uganda",pop:49,inc:1200},{c:"Iraq",pop:44,inc:5000},
+  {c:"Poland",pop:38,inc:19000},{c:"Canada",pop:40,inc:53000},
+  {c:"Morocco",pop:37,inc:4000},{c:"Saudi Arabia",pop:36,inc:27000},
+  {c:"Uzbekistan",pop:36,inc:2200},{c:"Peru",pop:34,inc:7000},
+  {c:"Malaysia",pop:34,inc:12000},{c:"Angola",pop:35,inc:3200},
+  {c:"Ghana",pop:34,inc:2500},{c:"Yemen",pop:33,inc:800},
+  {c:"Nepal",pop:30,inc:1400},{c:"Mozambique",pop:33,inc:500},
+  {c:"Australia",pop:26,inc:63000},{c:"Madagascar",pop:30,inc:500},
+  {c:"North Korea",pop:26,inc:700},{c:"Cameroon",pop:28,inc:1600},
+  {c:"Cote d'Ivoire",pop:28,inc:2600},{c:"Niger",pop:27,inc:600},
+  {c:"Sri Lanka",pop:22,inc:4300},{c:"Romania",pop:19,inc:16000},
+  {c:"Netherlands",pop:18,inc:57000},{c:"Chile",pop:19,inc:16000},
+  {c:"Kazakhstan",pop:19,inc:11000},{c:"Guatemala",pop:18,inc:5000},
+  {c:"Ecuador",pop:18,inc:6200},{c:"Syria",pop:22,inc:1000},
+  {c:"Sweden",pop:10,inc:60000},{c:"Switzerland",pop:9,inc:90000},
+  {c:"Norway",pop:5.5,inc:80000},{c:"Denmark",pop:6,inc:68000},
+  {c:"Finland",pop:5.6,inc:54000},{c:"Portugal",pop:10,inc:24000},
+  {c:"Greece",pop:10,inc:22000},{c:"Czechia",pop:10.7,inc:29000},
+  {c:"Israel",pop:9.7,inc:55000},{c:"United Arab Emirates",pop:10,inc:48000},
+  {c:"Qatar",pop:3,inc:84000},{c:"Singapore",pop:5.8,inc:85000},
+  {c:"New Zealand",pop:5.1,inc:50000},{c:"Ireland",pop:5,inc:88000},
+  {c:"Austria",pop:9,inc:59000}
+];
 
-    // -----------------------------
-    // Helpers: sampling and KDE
-    // -----------------------------
-    // Log-normal sampler around target mean 'mu' with spread depending on income level
-    function sampleIncome(meanUSD, n) {
-      // choose sigma (log-space) based on prosperity (poorer -> wider inequality in this toy model)
-      let sigma = meanUSD < 5000 ? 0.8 : meanUSD < 15000 ? 0.6 : meanUSD < 40000 ? 0.45 : 0.35;
-      // Convert target arithmetic mean to lognormal (approximate)
-      // For lognormal, arithmetic mean = exp(m + s^2/2). Solve m.
-      const m = Math.log(Math.max(500, meanUSD)) - (sigma*sigma)/2;
-      const out = new Array(n);
-      for (let i=0;i<n;i++){
-        // Box-Muller for standard normal
-        const u1 = Math.random(), u2 = Math.random();
-        const z = Math.sqrt(-2*Math.log(u1)) * Math.cos(2*Math.PI*u2);
-        const ln = Math.exp(m + sigma*z);
-        out[i] = Math.max(100, Math.min(200000, ln)); // clamp to reasonable bounds
-      }
-      return out;
-    }
+/* -------------------------
+   Income sampler: log-normal around each country's mean
+   Sigma wider for lower incomes to mimic higher inequality.
+------------------------- */
+function sampleIncome(meanUSD, n){
+  const sigma = meanUSD < 5000 ? 0.8 : meanUSD < 15000 ? 0.6 : meanUSD < 40000 ? 0.45 : 0.35;
+  const m = Math.log(Math.max(500, meanUSD)) - (sigma*sigma)/2;
+  const out = new Array(n);
+  for(let i=0;i<n;i++){
+    const u1 = Math.random(), u2 = Math.random();
+    const z = Math.sqrt(-2*Math.log(u1)) * Math.cos(2*Math.PI*u2);
+    const v = Math.exp(m + sigma*z);
+    out[i] = Math.max(100, Math.min(200000, v));
+  }
+  return out;
+}
 
-    // Gaussian kernel
-    const kernel = (k) => (v) => Math.exp(-0.5*(v/k)*(v/k)) / Math.sqrt(2*Math.PI);
-    function kernelDensityEstimator(kernel, X, bandwidth, samples) {
-      return X.map(x => [x, d3.mean(samples, s => kernel((x - s)/bandwidth))]);
-    }
+// Build samples per country: proportional to population (min 100)
+const data = countries.map(d=>{
+  const count = Math.max(100, Math.round(d.pop*2)); // e.g., India ~ 2800
+  return {...d, count, samples: sampleIncome(d.inc, count)};
+});
 
-    // -----------------------------
-    // Generate per-country samples (size ∝ population)
-    // -----------------------------
-    const countryData = countries.map(d => {
-      const count = Math.max(100, Math.round(d.pop * 2)); // e.g., India ~ 2800 samples
-      const samples = sampleIncome(d.inc, count);
-      return {...d, samples, count};
-    });
+/* -------------------------
+   Scatter chart
+------------------------- */
+const svgS = d3.select("#scatter");
+const S_W = svgS.node().clientWidth, S_H = svgS.node().clientHeight;
+const S_margin = {top:28,right:20,bottom:60,left:76};
+const S_iw = S_W - S_margin.left - S_margin.right;
+const S_ih = S_H - S_margin.top - S_margin.bottom;
+const gS = svgS.append("g").attr("transform",`translate(${S_margin.left},${S_margin.top})`);
 
-    // -----------------------------
-    // Scatter plot setup
-    // -----------------------------
-    const svgS = d3.select("#scatter");
-    const W = svgS.node().clientWidth;
-    const H = svgS.node().clientHeight;
-    const margin = {top: 28, right: 22, bottom: 56, left: 72};
-    const innerW = W - margin.left - margin.right;
-    const innerH = H - margin.top - margin.bottom;
+let xIsLog = false, yIsLog = false;
 
-    const gS = svgS.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+function createScaleX(){ 
+  const max = d3.max(data, d=>d.pop)*1.1;
+  return xIsLog ? d3.scaleLog().clamp(true).domain([1, Math.max(10,max)]).range([0,S_iw]) 
+                : d3.scaleLinear().domain([0, max]).range([0,S_iw]);
+}
+function createScaleY(){
+  const max = d3.max(data, d=>d.inc)*1.1;
+  return yIsLog ? d3.scaleLog().clamp(true).domain([500, Math.max(2000,max)]).range([S_ih,0])
+                : d3.scaleLinear().domain([0, max]).range([S_ih,0]);
+}
+let x = createScaleX(), y = createScaleY();
 
-    const x = d3.scaleLinear()
-      .domain([0, d3.max(countryData, d => d.pop)*1.05]) // population in millions
-      .range([0, innerW]);
+const color = d3.scaleSequential(d3.interpolateTurbo)
+  .domain([0, d3.max(data, d=>d.inc)]);
+const r = d3.scaleSqrt()
+  .domain(d3.extent(data, d=>d.count)).range([3,14]);
 
-    const y = d3.scaleLinear()
-      .domain([0, d3.max(countryData, d => d.inc)*1.08])
-      .range([innerH, 0]);
+const gx = gS.append("g").attr("class","axis").attr("transform",`translate(0,${S_ih})`);
+const gy = gS.append("g").attr("class","axis");
+const xLabel = gS.append("text").attr("x",S_iw/2).attr("y",S_ih+46).attr("text-anchor","middle")
+  .style("fill","#cbd5e1").text("Population (millions)");
+const yLabel = gS.append("text").attr("transform","rotate(-90)").attr("x",-S_ih/2).attr("y",-56)
+  .attr("text-anchor","middle").style("fill","#cbd5e1").text("Per-Capita Income (USD)");
 
-    // color by income
-    const color = d3.scaleSequential(d3.interpolateTurbo)
-      .domain([0, d3.max(countryData, d => d.inc)]);
+function drawAxes(){ 
+  gx.call(d3.axisBottom(x).ticks(8, xIsLog? "~s": undefined).tickFormat(d=> xIsLog? d3.format(",")(d) : d3.format(",")(d)));
+  gy.call(d3.axisLeft(y).ticks(8, yIsLog? "~s": undefined).tickFormat(d=> yIsLog? d3.format("$~s")(d) : d3.format("$,")(d)));
+}
+drawAxes();
 
-    // radius ~ sqrt(sample count) for visual balance
-    const r = d3.scaleSqrt()
-      .domain([d3.min(countryData, d => d.count), d3.max(countryData, d => d.count)])
-      .range([3, 14]);
+const tt = d3.select("#tt");
+const fmtPop = d3.format(",.0f"), fmtUsd = d3.format("$,"), fmtCnt = d3.format(",.0f");
 
-    // axes
-    const xAxis = d3.axisBottom(x).ticks(8).tickFormat(d => d3.format(",")(d));
-    const yAxis = d3.axisLeft(y).ticks(8).tickFormat(d3.format("$,"));
+const dots = gS.selectAll("circle.country")
+  .data(data)
+  .join("circle")
+    .attr("class","country")
+    .attr("cx", d=>x(Math.max(xIsLog?1e-6:0, d.pop)))
+    .attr("cy", d=>y(Math.max(yIsLog?1e-6:0, d.inc)))
+    .attr("r", d=>r(d.count))
+    .attr("fill", d=>color(d.inc))
+    .attr("fill-opacity", 0.87)
+    .attr("stroke","rgba(255,255,255,0.25)")
+    .attr("stroke-width",1)
+    .style("cursor","pointer")
+    .on("mousemove",(e,d)=>{
+      tt.style("opacity",1).style("left",e.clientX+"px").style("top",e.clientY+"px")
+        .html(`<div style="font-weight:700;margin-bottom:4px">${d.c}</div>
+               <div>Population: <b>${fmtPop(d.pop)}M</b></div>
+               <div>Per-capita: <b>${fmtUsd(d.inc)}</b></div>
+               <div>Samples: <b>${fmtCnt(d.count)}</b></div>
+        `);
+    })
+    .on("mouseleave",()=> tt.style("opacity",0))
+    .on("click",(e,d)=> renderDensity(d, e.shiftKey)); // shift adds/overlays
 
-    gS.append("g")
-      .attr("transform", `translate(0,${innerH})`)
-      .attr("class", "x-axis")
-      .call(xAxis);
-    gS.append("g").attr("class","y-axis").call(yAxis);
+function updateScatterPositions(duration=300){
+  dots.transition().duration(duration)
+    .attr("cx", d=>x(Math.max(xIsLog?1e-6:0, d.pop)))
+    .attr("cy", d=>y(Math.max(yIsLog?1e-6:0, d.inc)));
+  drawAxes();
+}
 
-    gS.append("text")
-      .attr("x", innerW/2).attr("y", innerH + 40)
-      .attr("fill", "#cbd5e1").attr("text-anchor","middle")
-      .style("font-size","12px").text("Population (millions)");
+// Zoom/Pan
+const zoom = d3.zoom()
+  .scaleExtent([0.5, 12])
+  .translateExtent([[0,0],[S_iw,S_ih]])
+  .on("zoom", (event)=>{
+    const t = event.transform;
+    const zx = t.rescaleX(x.copy().range([0,S_iw]));
+    const zy = t.rescaleY(y.copy().range([S_ih,0]));
+    dots.attr("cx", d=>zx(Math.max(xIsLog?1e-6:0, d.pop)))
+        .attr("cy", d=>zy(Math.max(yIsLog?1e-6:0, d.inc)));
+    gx.call(d3.axisBottom(zx).ticks(8, xIsLog? "~s": undefined).tickFormat(d=> d3.format(",")(d)));
+    gy.call(d3.axisLeft(zy).ticks(8, yIsLog? "~s": undefined).tickFormat(d=> yIsLog? d3.format("$~s")(d) : d3.format("$,")(d)));
+  });
+svgS.call(zoom);
 
-    gS.append("text")
-      .attr("transform","rotate(-90)")
-      .attr("x", -innerH/2).attr("y", -50)
-      .attr("fill", "#cbd5e1").attr("text-anchor","middle")
-      .style("font-size","12px").text("Per-Capita Income (USD)");
+document.getElementById("resetView").addEventListener("click", ()=>{
+  svgS.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
+});
 
-    const tooltip = d3.select("#tooltip");
-    const fmtPop = d3.format(",.0f");
-    const fmtUsd = d3.format("$,");
-    const fmtCnt = d3.format(",.0f");
+document.getElementById("xlog").addEventListener("change", (e)=>{
+  xIsLog = e.target.checked; x = createScaleX(); updateScatterPositions();
+});
+document.getElementById("ylog").addEventListener("change", (e)=>{
+  yIsLog = e.target.checked; y = createScaleY(); updateScatterPositions();
+});
 
-    // plot
-    const dots = gS.selectAll("circle.country")
-      .data(countryData)
-      .join("circle")
-      .attr("class","country")
-      .attr("cx", d => x(d.pop))
-      .attr("cy", d => y(d.inc))
-      .attr("r", d => r(d.count))
-      .attr("fill", d => color(d.inc))
-      .attr("fill-opacity", 0.85)
-      .attr("stroke", "rgba(255,255,255,0.2)")
-      .attr("stroke-width", 1)
-      .style("cursor","pointer")
-      .on("mousemove", (event, d) => {
-        const [mx, my] = [event.clientX, event.clientY];
-        tooltip.style("opacity", 1)
-          .style("left", mx + "px")
-          .style("top", my + "px")
-          .html(`
-            <div style="font-weight:600;margin-bottom:4px">${d.c}</div>
-            <div>Population: <b>${fmtPop(d.pop)}M</b></div>
-            <div>Per-capita income: <b>${fmtUsd(d.inc)}</b></div>
-            <div>Samples: <b>${fmtCnt(d.count)}</b></div>
-          `);
-      })
-      .on("mouseleave", () => tooltip.style("opacity", 0))
-      .on("click", (event, d) => renderDensity(d));
+/* -------------------------
+   Density chart (KDE + optional histogram)
+------------------------- */
+const svgD = d3.select("#density");
+const D_W = svgD.node().clientWidth, D_H = svgD.node().clientHeight;
+const D_margin = {top:28,right:24,bottom:58,left:74};
+const D_iw = D_W - D_margin.left - D_margin.right;
+const D_ih = D_H - D_margin.top - D_margin.bottom;
+const gD = svgD.append("g").attr("transform",`translate(${D_margin.left},${D_margin.top})`);
+const gxD = gD.append("g").attr("class","axis").attr("transform",`translate(0,${D_ih})`);
+const gyD = gD.append("g").attr("class","axis");
+gD.append("text").attr("x",D_iw/2).attr("y",D_ih+44).attr("text-anchor","middle").style("fill","#cbd5e1").text("Income (USD)");
+gD.append("text").attr("transform","rotate(-90)").attr("x",-D_ih/2).attr("y",-56).attr("text-anchor","middle").style("fill","#cbd5e1").text("Density");
 
-    // Reset button (clears density)
-    d3.select("#reset").on("click", () => {
-      d3.select("#density-title").text("Income Distribution");
-      d3.select("#density-sub").text("Click a country on the left to generate its KDE curve.");
-      clearDensity();
-    });
+const defs = svgD.append("defs");
+function makeGrad(id,col){
+  const g = defs.append("linearGradient").attr("id",id).attr("x1","0%").attr("y1","0%").attr("x2","0%").attr("y2","100%");
+  g.append("stop").attr("offset","0%").attr("stop-color",col).attr("stop-opacity",0.9);
+  g.append("stop").attr("offset","100%").attr("stop-color",col).attr("stop-opacity",0.1);
+}
+makeGrad("g1","#60a5fa"); makeGrad("g2","#34d399"); makeGrad("g3","#f472b6"); makeGrad("g4","#f59e0b"); makeGrad("g5","#a78bfa");
 
-    // -----------------------------
-    // Density chart setup
-    // -----------------------------
-    const svgD = d3.select("#density");
-    const WD = svgD.node().clientWidth;
-    const HD = svgD.node().clientHeight;
-    const marginD = {top: 28, right: 22, bottom: 56, left: 72};
-    const innerWD = WD - marginD.left - marginD.right;
-    const innerHD = HD - marginD.top - marginD.bottom;
-    const gD = svgD.append("g").attr("transform", `translate(${marginD.left},${marginD.top})`);
+const curveColors = ["url(#g1)","#34d399","#f472b6","#f59e0b","#a78bfa"];
+const lineColors  = ["#93c5fd","#6ee7b7","#f9a8d4","#fbbf24","#c4b5fd"];
 
-    // axes placeholders
-    const gxD = gD.append("g").attr("transform", `translate(0,${innerHD})`);
-    const gyD = gD.append("g");
-    gD.append("text")
-      .attr("x", innerWD/2).attr("y", innerHD + 40)
-      .attr("fill", "#cbd5e1").attr("text-anchor","middle")
-      .style("font-size","12px").text("Income (USD)");
-    gD.append("text")
-      .attr("transform","rotate(-90)")
-      .attr("x", -innerHD/2).attr("y", -50)
-      .attr("fill", "#cbd5e1").attr("text-anchor","middle")
-      .style("font-size","12px").text("Density");
+let xD = d3.scaleLinear().range([0,D_iw]);
+let yD = d3.scaleLinear().range([D_ih,0]);
 
-    const areaPath = gD.append("path")
-      .attr("fill", "url(#grad-density)")
-      .attr("stroke", "rgba(255,255,255,0.7)")
-      .attr("stroke-width", 1.5)
-      .attr("opacity", 0);
+const area = d3.area().curve(d3.curveMonotoneX).x(d=>xD(d[0])).y0(yD(0)).y1(d=>yD(d[1]));
+const line = d3.line().curve(d3.curveMonotoneX).x(d=>xD(d[0])).y(d=>yD(d[1]));
 
-    // gradient fill
-    const defs = svgD.append("defs");
-    const grad = defs.append("linearGradient")
-      .attr("id","grad-density")
-      .attr("x1","0%").attr("y1","0%")
-      .attr("x2","0%").attr("y2","100%");
-    grad.append("stop").attr("offset","0%").attr("stop-color","#60a5fa").attr("stop-opacity",0.9);
-    grad.append("stop").attr("offset","100%").attr("stop-color","#60a5fa").attr("stop-opacity",0.1);
+// Epanechnikov kernel + KDE
+function kernelEpanechnikov(k){ return v => Math.abs(v/=k) <= 1 ? 0.75*(1-v*v)/k : 0; }
+function kde(epKernel, X, samples){ return X.map(x=>[x, d3.mean(samples, s=>epKernel(x - s))]); }
 
-    function clearDensity(){
-      areaPath.transition().duration(300).attr("opacity", 0);
-      gxD.selectAll("*").remove();
-      gyD.selectAll("*").remove();
-    }
+// Auto bandwidth (Silverman-ish)
+function autoBandwidth(samples){
+  const sd = d3.deviation(samples) || 1;
+  const n = samples.length || 1;
+  return 1.06 * sd * Math.pow(n, -1/5);
+}
 
-    function renderDensity(country) {
-      // Domain based on samples; pad 10%
-      const minI = d3.quantile(country.samples, 0.02);
-      const maxI = d3.quantile(country.samples, 0.98);
-      const xD = d3.scaleLinear()
-        .domain([Math.max(0, minI*0.7), maxI*1.2])
-        .range([0, innerWD]);
+const bwInput = document.getElementById("bw");
+const bwLabel = document.getElementById("bwLabel");
+const histToggle = document.getElementById("showHist");
 
-      // bandwidth with Silverman-ish rule of thumb
-      const sd = d3.deviation(country.samples) || (country.inc/3);
-      const n = country.samples.length;
-      const bw = 1.06 * sd * Math.pow(n, -1/5);
+let overlayCount = 0;
 
-      // grid for evaluation
-      const Xgrid = d3.range(xD.domain()[0], xD.domain()[1], (xD.domain()[1]-xD.domain()[0])/180);
-      const kde = kernelDensityEstimator(kernel(1), Xgrid, bw, country.samples);
-      const yMax = d3.max(kde, d => d[1]) || 1;
+function clearCurves(){
+  overlayCount = 0;
+  gD.selectAll(".curve, .hist, .curveLabel").remove();
+  gxD.selectAll("*").remove(); gyD.selectAll("*").remove();
+  document.getElementById("densityTitle").textContent = "Income Distribution (KDE)";
+  document.getElementById("densitySub").textContent = "Click a country on the scatter to render its income KDE. Use controls to tune the view.";
+}
+document.getElementById("clearCurves").addEventListener("click", clearCurves);
 
-      const yD = d3.scaleLinear().domain([0, yMax*1.1]).range([innerHD, 0]);
+function renderDensity(country, add=false){
+  const samples = country.samples.slice().sort(d3.ascending);
+  const minI = d3.quantile(samples, 0.01);
+  const maxI = d3.quantile(samples, 0.99);
+  xD.domain([Math.max(0, minI*0.7), maxI*1.3]);
 
-      const area = d3.area()
-        .curve(d3.curveMonotoneX)
-        .x(d => xD(d[0]))
-        .y0(yD(0))
-        .y1(d => yD(d[1]));
+  // bandwidth
+  const bwAuto = autoBandwidth(samples);
+  const bw = +bwInput.value>0 ? +bwInput.value : bwAuto;
+  bwLabel.textContent = +bwInput.value>0 ? d3.format(",")(+bwInput.value) : "auto";
 
-      // axes draw
-      const xAxisD = d3.axisBottom(xD).ticks(8).tickFormat(d3.format("$,"));
-      const yAxisD = d3.axisLeft(yD).ticks(6);
+  // evaluation grid
+  const step = (xD.domain()[1]-xD.domain()[0])/200;
+  const grid = d3.range(xD.domain()[0], xD.domain()[1], step);
 
-      gxD.transition().duration(400).call(xAxisD);
-      gyD.transition().duration(400).call(yAxisD);
+  const density = kde(kernelEpanechnikov(bw), grid, samples);
+  const yMax = d3.max(density, d=>d[1]) || 1;
+  yD.domain([0, yMax*1.1]);
 
-      // area draw
-      areaPath
-        .datum(kde)
-        .transition()
-        .duration(500)
-        .attr("d", area)
-        .attr("opacity", 1);
+  // axes
+  gxD.transition().duration(350).call(d3.axisBottom(xD).ticks(8).tickFormat(d3.format("$,")));
+  gyD.transition().duration(350).call(d3.axisLeft(yD).ticks(6));
 
-      d3.select("#density-title").text(`Income Distribution — ${country.c}`);
-      d3.select("#density-sub").html(
-        `Samples: <b>${fmtCnt(country.count)}</b> • Mean (target): <b>${fmtUsd(country.inc)}</b>`
-      );
-    }
+  // optionally draw histogram
+  if(!add) gD.selectAll(".hist").remove();
+  if(histToggle.checked){
+    const bins = d3.bin().domain(xD.domain()).thresholds(40)(samples);
+    const yH = d3.scaleLinear().domain([0, d3.max(bins, b=>b.length)||1]).range([D_ih,0]);
+    const bar = gD.append("g").attr("class","hist");
+    bar.selectAll("rect").data(bins).join("rect")
+      .attr("x", d=>xD(d.x0)+1).attr("y", d=>yH(d.length))
+      .attr("width", d=>Math.max(0,xD(d.x1)-xD(d.x0)-1)).attr("height", d=>D_ih - yH(d.length))
+      .attr("fill","#ffffff10").attr("stroke","#ffffff15");
+  }
 
-    // Responsive redraw (basic)
-    window.addEventListener("resize", () => {
-      // For brevity, not fully reflowing on resize; reload is simplest for this demo:
-      // location.reload();
-    });
-  </script>
+  // plot curve
+  const curveIdx = add ? (overlayCount % curveColors.length) : 0;
+  if(!add) { gD.selectAll(".curve, .curveLabel").remove(); overlayCount=0; }
+  overlayCount++;
+
+  const grp = gD.append("g").attr("class","curve");
+  grp.append("path")
+    .datum(density)
+    .attr("fill", curveColors[curveIdx])
+    .attr("stroke", lineColors[curveIdx])
+    .attr("stroke-width", 1.6)
+    .attr("opacity", 0.98)
+    .attr("d", area)
+    .append("title").text(`${country.c}`);
+
+  // label near peak
+  const peak = density.reduce((a,b)=> b[1]>a[1]? b:a, density[0]);
+  gD.append("text")
+    .attr("class","curveLabel")
+    .attr("x", xD(peak[0]) + 6)
+    .attr("y", yD(peak[1]) - 6)
+    .text(country.c);
+
+  document.getElementById("densityTitle").textContent = add ? "Income Distribution — overlays" : `Income Distribution — ${country.c}`;
+  document.getElementById("densitySub").innerHTML = `Samples: <b>${d3.format(",")(country.count)}</b> • Target mean: <b>${d3.format("$,")(country.inc)}</b> • Bandwidth: <b>${bwLabel.textContent}</b>`;
+}
+
+function renderDensityFromUI(){
+  // if a curve exists, re-render last-added (approximate behavior)
+  const last = gD.selectAll(".curve").nodes().length ? data.find(d=> d.c === gD.selectAll(".curveLabel").nodes().slice(-1)[0]?.textContent) : null;
+  if(last) renderDensity(last, true);
+}
+
+// UI listeners
+bwInput.addEventListener("input", ()=> {
+  renderDensityFromUI();
+});
+histToggle.addEventListener("change", ()=> {
+  // toggle redraw: just clear and require a fresh click to keep logic simple
+  const labels = gD.selectAll(".curveLabel").nodes().map(n=>n.textContent);
+  if(!labels.length) return;
+  const keep = labels.slice(); clearCurves();
+  // re-add all in order
+  keep.forEach((name, idx)=>{
+    const country = data.find(d=>d.c===name);
+    renderDensity(country, idx>0);
+  });
+});
+
+// bridge click from scatter
+function renderDensity(country, add){ renderDensityInternal(country, add); }
+function renderDensityInternal(country, add=false){ renderDensityCore(country, add); }
+const renderDensityCore = renderDensity; // already defined above; alias for clarity
+
+// Initial hint curve (optional): none
+</script>
 </body>
 </html>
